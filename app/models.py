@@ -108,6 +108,7 @@ class VerificationFlag(BaseModel):
 
 class FIRInfo(BaseModel):
     number: ExtractedField | None = None
+    chargesheet_number: ExtractedField | None = None
     police_station: ExtractedField | None = None
     district: ExtractedField | None = None
     state: ExtractedField | None = None
@@ -126,7 +127,9 @@ class CaseJSON(BaseModel):
     regime: Regime = Regime.UNKNOWN
     fir: FIRInfo = FIRInfo()
     dates: KeyDates = KeyDates()
+    court_name: ExtractedField | None = None
     investigating_officer: ExtractedField | None = None
+    complainant: ExtractedField | None = None
     accused: list[Accused] = []
     witnesses: list[Witness] = []
     narrative_blocks: list[NarrativeBlock] = []

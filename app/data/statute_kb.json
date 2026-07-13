@@ -1,9 +1,12 @@
 {
-  "_comment": "Seed statute KB. Production version is generated from Bare Acts by legal-expert annotation. 'ingredients' are the elements the prosecution must prove — the ingredient analyzer scores each against the accused's statement.",
+  "_comment": "Seed statute KB. Production version is generated from Bare Acts by legal-expert annotation. 'ingredients' are the elements the prosecution must prove — the ingredient analyzer scores each against the accused's statement. Entries with \"needs_legal_review\": true were populated from general legal knowledge as a starting point, not verified against a Bare Acts text — confirm before relying on them for any real matter.",
   "ipc_420": {
-    "act": "ipc", "section": "420",
+    "act": "ipc",
+    "section": "420",
     "title": "Cheating and dishonestly inducing delivery of property",
-    "bailable": false, "cognizable": true, "compoundable": true,
+    "bailable": false,
+    "cognizable": true,
+    "compoundable": true,
     "compoundable_by": "person cheated, with court permission",
     "punishment_max": "7 years + fine",
     "cross_regime_equivalent": "bns_318_4",
@@ -16,9 +19,12 @@
     ]
   },
   "ipc_406": {
-    "act": "ipc", "section": "406",
+    "act": "ipc",
+    "section": "406",
     "title": "Criminal breach of trust",
-    "bailable": false, "cognizable": true, "compoundable": true,
+    "bailable": false,
+    "cognizable": true,
+    "compoundable": true,
     "compoundable_by": "owner of the property, with court permission",
     "punishment_max": "3 years or fine or both",
     "cross_regime_equivalent": "bns_316_2",
@@ -30,9 +36,12 @@
     ]
   },
   "ipc_34": {
-    "act": "ipc", "section": "34",
+    "act": "ipc",
+    "section": "34",
     "title": "Acts done by several persons in furtherance of common intention",
-    "bailable": null, "cognizable": null, "compoundable": null,
+    "bailable": null,
+    "cognizable": null,
+    "compoundable": null,
     "punishment_max": null,
     "cross_regime_equivalent": "bns_3_5",
     "sanction_required": false,
@@ -44,9 +53,12 @@
     ]
   },
   "ipc_120b": {
-    "act": "ipc", "section": "120B",
+    "act": "ipc",
+    "section": "120B",
     "title": "Criminal conspiracy",
-    "bailable": false, "cognizable": true, "compoundable": false,
+    "bailable": false,
+    "cognizable": true,
+    "compoundable": false,
     "punishment_max": "same as abetment of the offence conspired",
     "cross_regime_equivalent": "bns_61_2",
     "sanction_required": false,
@@ -57,9 +69,12 @@
     ]
   },
   "ipc_323": {
-    "act": "ipc", "section": "323",
+    "act": "ipc",
+    "section": "323",
     "title": "Voluntarily causing hurt",
-    "bailable": true, "cognizable": false, "compoundable": true,
+    "bailable": true,
+    "cognizable": false,
+    "compoundable": true,
     "punishment_max": "1 year or Rs 1000 fine or both",
     "cross_regime_equivalent": "bns_115_2",
     "sanction_required": false,
@@ -69,9 +84,12 @@
     ]
   },
   "ipc_506": {
-    "act": "ipc", "section": "506",
+    "act": "ipc",
+    "section": "506",
     "title": "Criminal intimidation",
-    "bailable": true, "cognizable": false, "compoundable": true,
+    "bailable": true,
+    "cognizable": false,
+    "compoundable": true,
     "punishment_max": "2 years (simple) / 7 years (grave threats)",
     "cross_regime_equivalent": "bns_351_2",
     "sanction_required": false,
@@ -81,9 +99,12 @@
     ]
   },
   "bns_318_4": {
-    "act": "bns", "section": "318(4)",
+    "act": "bns",
+    "section": "318(4)",
     "title": "Cheating and dishonestly inducing delivery of property (BNS)",
-    "bailable": false, "cognizable": true, "compoundable": true,
+    "bailable": false,
+    "cognizable": true,
+    "compoundable": true,
     "punishment_max": "7 years + fine",
     "cross_regime_equivalent": "ipc_420",
     "sanction_required": false,
@@ -95,9 +116,12 @@
     ]
   },
   "bns_316_2": {
-    "act": "bns", "section": "316(2)",
+    "act": "bns",
+    "section": "316(2)",
     "title": "Criminal breach of trust (BNS)",
-    "bailable": false, "cognizable": true, "compoundable": true,
+    "bailable": false,
+    "cognizable": true,
+    "compoundable": true,
     "punishment_max": "5 years or fine or both",
     "cross_regime_equivalent": "ipc_406",
     "sanction_required": false,
@@ -107,9 +131,12 @@
     ]
   },
   "bns_3_5": {
-    "act": "bns", "section": "3(5)",
+    "act": "bns",
+    "section": "3(5)",
     "title": "Common intention (BNS)",
-    "bailable": null, "cognizable": null, "compoundable": null,
+    "bailable": null,
+    "cognizable": null,
+    "compoundable": null,
     "punishment_max": null,
     "cross_regime_equivalent": "ipc_34",
     "sanction_required": false,
@@ -118,6 +145,409 @@
       "Criminal act by several persons",
       "Common intention",
       "Participation in furtherance of common intention"
+    ]
+  },
+  "ipc_143": {
+    "act": "ipc",
+    "section": "143",
+    "title": "Punishment for being member of unlawful assembly",
+    "bailable": true,
+    "cognizable": true,
+    "compoundable": false,
+    "punishment_max": "6 months or fine or both",
+    "cross_regime_equivalent": null,
+    "sanction_required": false,
+    "needs_legal_review": true,
+    "companion_only": true,
+    "ingredients": [
+      "An unlawful assembly exists (five or more persons with a common object as defined in s.141 IPC)",
+      "Accused was a member of that assembly"
+    ]
+  },
+  "ipc_147": {
+    "act": "ipc",
+    "section": "147",
+    "title": "Punishment for rioting",
+    "bailable": true,
+    "cognizable": true,
+    "compoundable": false,
+    "punishment_max": "2 years or fine or both",
+    "cross_regime_equivalent": null,
+    "sanction_required": false,
+    "needs_legal_review": true,
+    "ingredients": [
+      "Unlawful assembly, or assembly of five or more persons with common object",
+      "Use of force or violence by that assembly, or a member of it, in prosecution of the common object"
+    ]
+  },
+  "ipc_148": {
+    "act": "ipc",
+    "section": "148",
+    "title": "Rioting, armed with deadly weapon",
+    "bailable": false,
+    "cognizable": true,
+    "compoundable": false,
+    "punishment_max": "3 years or fine or both",
+    "cross_regime_equivalent": null,
+    "sanction_required": false,
+    "needs_legal_review": true,
+    "ingredients": [
+      "Rioting as defined in s.146 IPC",
+      "Accused armed with a deadly weapon or anything likely to cause death when used as a weapon"
+    ]
+  },
+  "ipc_149": {
+    "act": "ipc",
+    "section": "149",
+    "title": "Every member of unlawful assembly guilty of offence committed in prosecution of common object",
+    "bailable": null,
+    "cognizable": null,
+    "compoundable": null,
+    "punishment_max": "same as the offence actually committed",
+    "cross_regime_equivalent": null,
+    "sanction_required": false,
+    "needs_legal_review": true,
+    "companion_only": true,
+    "ingredients": [
+      "Offence committed by a member of an unlawful assembly",
+      "Offence committed in prosecution of the assembly's common object, or one members knew was likely",
+      "Accused was a member of that assembly at the time"
+    ]
+  },
+  "ipc_324": {
+    "act": "ipc",
+    "section": "324",
+    "title": "Voluntarily causing hurt by dangerous weapons or means",
+    "bailable": false,
+    "cognizable": true,
+    "compoundable": true,
+    "compoundable_by": "person hurt, with court permission",
+    "punishment_max": "3 years or fine or both",
+    "cross_regime_equivalent": "bns_118_1",
+    "sanction_required": false,
+    "needs_legal_review": true,
+    "ingredients": [
+      "Voluntarily causing hurt",
+      "By means of an instrument for shooting/stabbing/cutting, or any instrument likely to cause death used as a weapon, or fire/heated substance/poison/corrosive/explosive"
+    ]
+  },
+  "ipc_325": {
+    "act": "ipc",
+    "section": "325",
+    "title": "Voluntarily causing grievous hurt",
+    "bailable": true,
+    "cognizable": true,
+    "compoundable": true,
+    "compoundable_by": "person hurt, with court permission",
+    "punishment_max": "7 years and fine",
+    "cross_regime_equivalent": "bns_117_2",
+    "sanction_required": false,
+    "needs_legal_review": true,
+    "ingredients": [
+      "Voluntarily causing hurt",
+      "Hurt amounts to 'grievous hurt' as defined in s.320 IPC"
+    ]
+  },
+  "ipc_326": {
+    "act": "ipc",
+    "section": "326",
+    "title": "Voluntarily causing grievous hurt by dangerous weapons or means",
+    "bailable": false,
+    "cognizable": true,
+    "compoundable": false,
+    "punishment_max": "life imprisonment or up to 10 years and fine",
+    "cross_regime_equivalent": "bns_118_2",
+    "sanction_required": false,
+    "needs_legal_review": true,
+    "ingredients": [
+      "Voluntarily causing grievous hurt (s.320 IPC)",
+      "By means of an instrument for shooting/stabbing/cutting, or any instrument likely to cause death used as a weapon, or fire/heated substance/poison/corrosive/explosive"
+    ]
+  },
+  "ipc_354": {
+    "act": "ipc",
+    "section": "354",
+    "title": "Assault or criminal force to woman with intent to outrage her modesty",
+    "bailable": false,
+    "cognizable": true,
+    "compoundable": false,
+    "punishment_max": "1 to 5 years and fine",
+    "cross_regime_equivalent": "bns_74",
+    "sanction_required": false,
+    "needs_legal_review": true,
+    "ingredients": [
+      "Assault or use of criminal force against a woman",
+      "Intention to outrage her modesty, or knowledge that her modesty is likely to be outraged"
+    ]
+  },
+  "ipc_376": {
+    "act": "ipc",
+    "section": "376",
+    "title": "Punishment for rape",
+    "bailable": false,
+    "cognizable": true,
+    "compoundable": false,
+    "punishment_max": "rigorous imprisonment, minimum 10 years, may extend to life, and fine",
+    "cross_regime_equivalent": "bns_64",
+    "sanction_required": false,
+    "needs_legal_review": true,
+    "ingredients": [
+      "Sexual intercourse/penetration as defined in s.375 IPC",
+      "Without the woman's consent, or consent obtained by vitiating circumstances listed in s.375"
+    ]
+  },
+  "ipc_379": {
+    "act": "ipc",
+    "section": "379",
+    "title": "Punishment for theft",
+    "bailable": true,
+    "cognizable": true,
+    "compoundable": true,
+    "compoundable_by": "owner of the property stolen",
+    "punishment_max": "3 years or fine or both",
+    "cross_regime_equivalent": "bns_303_2",
+    "sanction_required": false,
+    "needs_legal_review": true,
+    "ingredients": [
+      "Dishonest intention to take movable property out of the possession of another without consent",
+      "Moving of the property in order to such taking"
+    ]
+  },
+  "ipc_380": {
+    "act": "ipc",
+    "section": "380",
+    "title": "Theft in dwelling house, or means of transport",
+    "bailable": false,
+    "cognizable": true,
+    "compoundable": false,
+    "punishment_max": "7 years and fine",
+    "cross_regime_equivalent": null,
+    "sanction_required": false,
+    "needs_legal_review": true,
+    "ingredients": [
+      "Theft as defined in s.378 IPC",
+      "Property was in a building, tent or vessel used as a human dwelling, or for custody of property"
+    ]
+  },
+  "ipc_411": {
+    "act": "ipc",
+    "section": "411",
+    "title": "Dishonestly receiving stolen property",
+    "bailable": false,
+    "cognizable": true,
+    "compoundable": true,
+    "compoundable_by": "owner of the property, with court permission",
+    "punishment_max": "3 years or fine or both",
+    "cross_regime_equivalent": null,
+    "sanction_required": false,
+    "needs_legal_review": true,
+    "ingredients": [
+      "Property was stolen property",
+      "Accused received or retained the property",
+      "Knowledge or reason to believe the property was stolen at the time of receipt"
+    ]
+  },
+  "ipc_427": {
+    "act": "ipc",
+    "section": "427",
+    "title": "Mischief causing damage",
+    "bailable": true,
+    "cognizable": true,
+    "compoundable": true,
+    "compoundable_by": "person to whom the loss or damage was caused",
+    "punishment_max": "2 years or fine or both",
+    "cross_regime_equivalent": null,
+    "sanction_required": false,
+    "needs_legal_review": true,
+    "ingredients": [
+      "Intention or knowledge of likelihood of causing wrongful loss or damage",
+      "Destruction of property, or a change in it destroying/diminishing its value or utility",
+      "Damage caused amounting to Rs 50 or more (threshold under s.427)"
+    ]
+  },
+  "ipc_447": {
+    "act": "ipc",
+    "section": "447",
+    "title": "Punishment for criminal trespass",
+    "bailable": true,
+    "cognizable": true,
+    "compoundable": true,
+    "compoundable_by": "person in possession of the property trespassed upon",
+    "punishment_max": "3 months or fine or both",
+    "cross_regime_equivalent": null,
+    "sanction_required": false,
+    "needs_legal_review": true,
+    "ingredients": [
+      "Entry into or upon property in the possession of another (or lawful entry, unlawfully remaining)",
+      "Intent to commit an offence, or to intimidate/insult/annoy the person in possession"
+    ]
+  },
+  "ipc_448": {
+    "act": "ipc",
+    "section": "448",
+    "title": "Punishment for house-trespass",
+    "bailable": true,
+    "cognizable": true,
+    "compoundable": true,
+    "compoundable_by": "person in possession of the house trespassed upon",
+    "punishment_max": "1 year or fine or both",
+    "cross_regime_equivalent": null,
+    "sanction_required": false,
+    "needs_legal_review": true,
+    "ingredients": [
+      "Criminal trespass as defined in s.441 IPC",
+      "Trespass committed by entering into or remaining in a building/tent/vessel used as a human dwelling or for custody of property"
+    ]
+  },
+  "ipc_451": {
+    "act": "ipc",
+    "section": "451",
+    "title": "House-trespass in order to commit an offence punishable with imprisonment",
+    "bailable": true,
+    "cognizable": true,
+    "compoundable": true,
+    "compoundable_by": "person in possession, subject to the underlying intended offence being compoundable",
+    "punishment_max": "2 years and fine (7 years if the intended offence is theft)",
+    "cross_regime_equivalent": null,
+    "sanction_required": false,
+    "needs_legal_review": true,
+    "ingredients": [
+      "House-trespass as defined in s.442 IPC",
+      "Trespass committed in order to commit an offence punishable with imprisonment"
+    ]
+  },
+  "ipc_504": {
+    "act": "ipc",
+    "section": "504",
+    "title": "Intentional insult with intent to provoke breach of the peace",
+    "bailable": true,
+    "cognizable": true,
+    "compoundable": true,
+    "compoundable_by": "person insulted",
+    "punishment_max": "2 years or fine or both",
+    "cross_regime_equivalent": null,
+    "sanction_required": false,
+    "needs_legal_review": true,
+    "ingredients": [
+      "Intentional insult to a person",
+      "Intention or knowledge that the insult is likely to provoke the person to break the public peace, or to commit any other offence"
+    ]
+  },
+  "ipc_509": {
+    "act": "ipc",
+    "section": "509",
+    "title": "Word, gesture or act intended to insult the modesty of a woman",
+    "bailable": true,
+    "cognizable": true,
+    "compoundable": true,
+    "compoundable_by": "woman insulted",
+    "punishment_max": "3 years and fine",
+    "cross_regime_equivalent": null,
+    "sanction_required": false,
+    "needs_legal_review": true,
+    "ingredients": [
+      "Word spoken, sound or gesture made, or object exhibited, or intrusion upon the privacy of a woman",
+      "Intention that it be seen/heard by, or intrudes upon the privacy of, the woman",
+      "Intent to insult her modesty"
+    ]
+  },
+  "bns_118_1": {
+    "act": "bns",
+    "section": "118(1)",
+    "title": "Voluntarily causing hurt by dangerous weapons or means (BNS)",
+    "bailable": false,
+    "cognizable": true,
+    "compoundable": true,
+    "compoundable_by": "person hurt, with court permission",
+    "punishment_max": "3 years or fine or both",
+    "cross_regime_equivalent": "ipc_324",
+    "sanction_required": false,
+    "needs_legal_review": true,
+    "ingredients": [
+      "Voluntarily causing hurt",
+      "By means of an instrument for shooting/stabbing/cutting, or any instrument likely to cause death used as a weapon, or fire/heated substance/poison/corrosive/explosive"
+    ]
+  },
+  "bns_117_2": {
+    "act": "bns",
+    "section": "117(2)",
+    "title": "Voluntarily causing grievous hurt (BNS)",
+    "bailable": true,
+    "cognizable": true,
+    "compoundable": true,
+    "compoundable_by": "person hurt, with court permission",
+    "punishment_max": "7 years and fine",
+    "cross_regime_equivalent": "ipc_325",
+    "sanction_required": false,
+    "needs_legal_review": true,
+    "ingredients": [
+      "Voluntarily causing hurt",
+      "Hurt amounts to grievous hurt as defined under BNS"
+    ]
+  },
+  "bns_118_2": {
+    "act": "bns",
+    "section": "118(2)",
+    "title": "Voluntarily causing grievous hurt by dangerous weapons or means (BNS)",
+    "bailable": false,
+    "cognizable": true,
+    "compoundable": false,
+    "punishment_max": "life imprisonment or up to 10 years and fine",
+    "cross_regime_equivalent": "ipc_326",
+    "sanction_required": false,
+    "needs_legal_review": true,
+    "ingredients": [
+      "Voluntarily causing grievous hurt",
+      "By means of an instrument for shooting/stabbing/cutting, or any instrument likely to cause death used as a weapon, or fire/heated substance/poison/corrosive/explosive"
+    ]
+  },
+  "bns_74": {
+    "act": "bns",
+    "section": "74",
+    "title": "Assault or criminal force to woman with intent to outrage her modesty (BNS)",
+    "bailable": false,
+    "cognizable": true,
+    "compoundable": false,
+    "punishment_max": "1 to 5 years and fine",
+    "cross_regime_equivalent": "ipc_354",
+    "sanction_required": false,
+    "needs_legal_review": true,
+    "ingredients": [
+      "Assault or use of criminal force against a woman",
+      "Intention to outrage her modesty, or knowledge that her modesty is likely to be outraged"
+    ]
+  },
+  "bns_64": {
+    "act": "bns",
+    "section": "64",
+    "title": "Punishment for rape (BNS)",
+    "bailable": false,
+    "cognizable": true,
+    "compoundable": false,
+    "punishment_max": "rigorous imprisonment, minimum 10 years, may extend to life, and fine",
+    "cross_regime_equivalent": "ipc_376",
+    "sanction_required": false,
+    "needs_legal_review": true,
+    "ingredients": [
+      "Sexual intercourse/penetration as defined under BNS",
+      "Without the woman's consent, or consent obtained by vitiating circumstances"
+    ]
+  },
+  "bns_303_2": {
+    "act": "bns",
+    "section": "303(2)",
+    "title": "Punishment for theft (BNS)",
+    "bailable": true,
+    "cognizable": true,
+    "compoundable": true,
+    "compoundable_by": "owner of the property stolen",
+    "punishment_max": "3 years or fine or both",
+    "cross_regime_equivalent": "ipc_379",
+    "sanction_required": false,
+    "needs_legal_review": true,
+    "ingredients": [
+      "Dishonest intention to take movable property out of the possession of another without consent",
+      "Moving of the property in order to such taking"
     ]
   }
 }

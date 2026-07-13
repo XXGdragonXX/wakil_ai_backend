@@ -20,7 +20,8 @@ from ..statute_kb import enrich
 from .layout import run_layout
 from .ner import run_ner
 from .ocr import run_ocr
-from .preprocess import run_preprocess
+from .preprocess import PageBundle, run_preprocess
+from .provenance import locate
 from .verify import run_checks
 
 EXTRACTION_VERSION = "layout-v0+ner-regex-v0+kb-v0.1"
@@ -37,8 +38,41 @@ def _parse_date(raw: str | None):
     return None
 
 
-def _field(value: str | None, confidence: float) -> ExtractedField | None:
-    return ExtractedField(value=value, confidence=confidence) if value else None
+def _extracted(value: str, confidence: float,
+                bundle: PageBundle | None = None) -> ExtractedField:
+    source, line_conf = locate(bundle, value) if bundle else (None, None)
+    conf = min(confidence, line_conf) if line_conf is not None else confidence
+    if line_conf is not None and line_conf < confidence:
+        print(f"[confidence] {value!r}: base={confidence:.2f} pulled down to "
+              f"{conf:.2f} by OCR line confidence={line_conf:.2f}")
+    return ExtractedField(value=value, confidence=conf, source=source)
+
+
+def _field(value: str | None, confidence: float,
+           bundle: PageBundle | None = None) -> ExtractedField | None:
+    return _extracted(value, confidence, bundle) if value else None
+
+
+def _section_provenance(bundle: PageBundle | None, raw_text: str, confidence: float):
+    if not bundle:
+        return None, confidence
+    source, line_conf = locate(bundle, raw_text)
+    conf = min(confidence, line_conf) if line_conf is not None else confidence
+    return source, conf
+
+
+def _page_confidence(bundle: PageBundle, page_index: int) -> float:
+    """Average per-line confidence for a page -- the practical stand-in for
+    flagging handwritten/low-quality regions (no dedicated handwriting
+    classifier exists; low OCR confidence is the honest signal available)."""
+    if page_index >= len(bundle.line_boxes):
+        return 1.0
+    lines = bundle.line_boxes[page_index]
+    if not lines:
+        return 1.0
+    avg = sum(lb.confidence for lb in lines) / len(lines)
+    print(f"[page_confidence] page {page_index + 1}: avg={avg:.2f} over {len(lines)} lines")
+    return avg
 
 
 def extract(file_path: str, default_act: str = "ipc") -> CaseJSON:
@@ -59,24 +93,26 @@ def extract(file_path: str, default_act: str = "ipc") -> CaseJSON:
     # Stage 5: normalization — parse + KB-enrich the charged sections
     print("############################ Started stage 5 if the extraction #####################")
 
+    def _enrich_with_provenance(p):
+        source, sconf = _section_provenance(bundle, p.raw_text, conf)
+        return enrich(p, confidence=sconf, source=source)
+
     charged = [
-        enrich(p, confidence=conf)
+        _enrich_with_provenance(p)
         for p in parse_sections(ner.global_section_string or "", default_act)
     ]
-
-    
 
     accused = []
     for i, ra in enumerate(ner.accused, start=1):
         own = (
-            [enrich(p, confidence=conf)
+            [_enrich_with_provenance(p)
              for p in parse_sections(ra.section_string, default_act)]
             if ra.section_string else list(charged)
         )
         accused.append(Accused(
             id=f"A{i}",
-            name=ExtractedField(value=ra.name, confidence=conf),
-            parentage=_field(ra.parentage, conf),
+            name=_extracted(ra.name, conf, bundle),
+            parentage=_field(ra.parentage, conf, bundle),
             sections=own,
         ))
 
@@ -89,24 +125,28 @@ def extract(file_path: str, default_act: str = "ipc") -> CaseJSON:
         case_id=str(uuid.uuid4()),
         extraction_version=EXTRACTION_VERSION,
         fir=FIRInfo(
-            number=_field(ner.fir_number, conf),
-            police_station=_field(ner.police_station, conf),
-            district=_field(ner.district, conf),
-            state=_field(ner.state, conf),
+            number=_field(ner.fir_number, conf, bundle),
+            chargesheet_number=_field(ner.chargesheet_number, conf, bundle),
+            police_station=_field(ner.police_station, conf, bundle),
+            district=_field(ner.district, conf, bundle),
+            state=_field(ner.state, conf, bundle),
         ),
         dates=KeyDates(
             offence=_parse_date(ner.date_offence),
             fir=_parse_date(ner.date_fir),
             chargesheet_filed=_parse_date(ner.date_filed),
         ),
-        investigating_officer=_field(ner.io_name, conf),
+        court_name=_field(ner.court_name, conf, bundle),
+        investigating_officer=_field(ner.io_name, conf, bundle),
+        complainant=_field(ner.victim_name, conf, bundle),
         accused=accused,
-        witnesses=[Witness(name=ExtractedField(value=w, confidence=conf))
+        witnesses=[Witness(name=_extracted(w, conf, bundle))
                    for w in ner.witnesses],
         narrative_blocks=[
-            NarrativeBlock(page=i + 1, text=t)
+            NarrativeBlock(page=i + 1, text=t, ocr_confidence=_page_confidence(bundle, i))
             for i, t in enumerate(bundle.pages) if t.strip()
         ],
+        property_items=[_extracted(p, conf, bundle) for p in ner.property_items],
     )
     for c in case:
         print(c)

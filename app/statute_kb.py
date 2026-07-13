@@ -67,3 +67,10 @@ def ingredients_for(canonical_id: str) -> list[str]:
 def sanction_required(canonical_id: str) -> bool:
     entry = load_kb().get(canonical_id) or {}
     return bool(entry.get("sanction_required", False))
+
+
+def needs_legal_review(canonical_id: str) -> bool:
+    """True if this entry was populated from general knowledge, not yet
+    verified against a Bare Acts text (see app/data/statute_kb.json)."""
+    entry = load_kb().get(canonical_id) or {}
+    return bool(entry.get("needs_legal_review", False))

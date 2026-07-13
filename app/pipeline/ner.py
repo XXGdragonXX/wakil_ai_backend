@@ -32,25 +32,32 @@ class RawAccused:
 @dataclass
 class NERResult:
     fir_number: str | None = None
+    chargesheet_number: str | None = None
     police_station: str | None = None
     district: str | None = None
     state: str | None = None
+    court_name: str | None = None
     io_name: str | None = None
+    victim_name: str | None = None
     date_offence: str | None = None
     date_fir: str | None = None
     date_filed: str | None = None
     global_section_string: str | None = None
     accused: list[RawAccused] = field(default_factory=list)
     witnesses: list[str] = field(default_factory=list)
+    property_items: list[str] = field(default_factory=list)
     confidence: float = 0.75  # regex baseline is deliberately low-trust
 
 
 _LABELS = {
     "fir_number": r"F\.?I\.?R\.?\s*No\.?\s*[:\-]?\s*([0-9]+\s*/\s*[0-9]{4})",
+    "chargesheet_number": r"Charge\s*Sheet\s*No\.?\s*[:\-]?\s*([0-9]+\s*/\s*[0-9]{4})",
     "police_station": r"Police\s+Station\s*[:\-]?\s*([^\n]+)",
     "district": r"District\s*[:\-]?\s*([^\n]+)",
     "state": r"State\s*[:\-]?\s*([^\n]+)",
+    "court_name": r"IN\s+THE\s+COURT\s+OF\s+(?:THE\s+)?([^\n]+)",
     "io_name": r"(?:Investigating\s+Officer|I\.?O\.?)\s*(?:Name)?\s*[:\-]\s*([^\n]+)",
+    "victim_name": r"Complainant\s*[:\-]\s*([^\n,]+)",
     "date_offence": r"Date\s+of\s+Offence\s*[:\-]?\s*([0-9]{1,2}[./-][0-9]{1,2}[./-][0-9]{4})",
     "date_fir": r"Date\s+of\s+(?:FIR|Registration)\s*[:\-]?\s*([0-9]{1,2}[./-][0-9]{1,2}[./-][0-9]{4})",
     "date_filed": r"Date\s+of\s+(?:Filing|Charge\s*Sheet)\s*[:\-]?\s*([0-9]{1,2}[./-][0-9]{1,2}[./-][0-9]{4})",
@@ -65,6 +72,9 @@ _ACCUSED_BLOCK = re.compile(
 
 _WITNESS_LINE = re.compile(
     r"^(?:PW|Witness)\s*[-.]?\s*\d+\s*[:\-]?\s*([^\n(,]+)", re.MULTILINE)
+
+_PROPERTY_ITEM_LINE = re.compile(
+    r"^(?:Item|Annexure)\s*[-.]?\s*[0-9A-Za-z]+\s*[:\-]\s*([^\n]+)", re.MULTILINE)
 
 
 def run_ner(pages: list[str]) -> NERResult:
@@ -96,5 +106,10 @@ def run_ner(pages: list[str]) -> NERResult:
         name = m.group(1).strip()
         if name and name not in result.witnesses:
             result.witnesses.append(name)
+
+    for m in _PROPERTY_ITEM_LINE.finditer(text):
+        item = m.group(1).strip()
+        if item and item not in result.property_items:
+            result.property_items.append(item)
 
     return result
