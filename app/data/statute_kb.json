@@ -1,0 +1,123 @@
+{
+  "_comment": "Seed statute KB. Production version is generated from Bare Acts by legal-expert annotation. 'ingredients' are the elements the prosecution must prove — the ingredient analyzer scores each against the accused's statement.",
+  "ipc_420": {
+    "act": "ipc", "section": "420",
+    "title": "Cheating and dishonestly inducing delivery of property",
+    "bailable": false, "cognizable": true, "compoundable": true,
+    "compoundable_by": "person cheated, with court permission",
+    "punishment_max": "7 years + fine",
+    "cross_regime_equivalent": "bns_318_4",
+    "sanction_required": false,
+    "ingredients": [
+      "Deception of a person",
+      "Fraudulent or dishonest inducement",
+      "Delivery of property, or making/altering/destroying a valuable security, by the deceived person",
+      "Dishonest intention existing at the time of making the promise/representation (not a later failure to perform)"
+    ]
+  },
+  "ipc_406": {
+    "act": "ipc", "section": "406",
+    "title": "Criminal breach of trust",
+    "bailable": false, "cognizable": true, "compoundable": true,
+    "compoundable_by": "owner of the property, with court permission",
+    "punishment_max": "3 years or fine or both",
+    "cross_regime_equivalent": "bns_316_2",
+    "sanction_required": false,
+    "ingredients": [
+      "Entrustment of property or dominion over property",
+      "Dishonest misappropriation or conversion to own use, OR dishonest use/disposal in violation of law or contract",
+      "Entrustment must be established independently of the misappropriation"
+    ]
+  },
+  "ipc_34": {
+    "act": "ipc", "section": "34",
+    "title": "Acts done by several persons in furtherance of common intention",
+    "bailable": null, "cognizable": null, "compoundable": null,
+    "punishment_max": null,
+    "cross_regime_equivalent": "bns_3_5",
+    "sanction_required": false,
+    "companion_only": true,
+    "ingredients": [
+      "Criminal act done by several persons",
+      "Common intention shared by all (prior meeting of minds, may be formed on the spot)",
+      "Participation in the act in furtherance of that common intention"
+    ]
+  },
+  "ipc_120b": {
+    "act": "ipc", "section": "120B",
+    "title": "Criminal conspiracy",
+    "bailable": false, "cognizable": true, "compoundable": false,
+    "punishment_max": "same as abetment of the offence conspired",
+    "cross_regime_equivalent": "bns_61_2",
+    "sanction_required": false,
+    "ingredients": [
+      "Agreement between two or more persons",
+      "Agreement to do an illegal act, or a legal act by illegal means",
+      "For non-cognizable object offences: an overt act in pursuance of the agreement"
+    ]
+  },
+  "ipc_323": {
+    "act": "ipc", "section": "323",
+    "title": "Voluntarily causing hurt",
+    "bailable": true, "cognizable": false, "compoundable": true,
+    "punishment_max": "1 year or Rs 1000 fine or both",
+    "cross_regime_equivalent": "bns_115_2",
+    "sanction_required": false,
+    "ingredients": [
+      "Voluntarily causing hurt (bodily pain, disease or infirmity)",
+      "Intention or knowledge of likelihood of causing hurt"
+    ]
+  },
+  "ipc_506": {
+    "act": "ipc", "section": "506",
+    "title": "Criminal intimidation",
+    "bailable": true, "cognizable": false, "compoundable": true,
+    "punishment_max": "2 years (simple) / 7 years (grave threats)",
+    "cross_regime_equivalent": "bns_351_2",
+    "sanction_required": false,
+    "ingredients": [
+      "Threat of injury to person, reputation or property",
+      "Intent to cause alarm, or to cause doing/omitting of an act as means of avoiding the threat"
+    ]
+  },
+  "bns_318_4": {
+    "act": "bns", "section": "318(4)",
+    "title": "Cheating and dishonestly inducing delivery of property (BNS)",
+    "bailable": false, "cognizable": true, "compoundable": true,
+    "punishment_max": "7 years + fine",
+    "cross_regime_equivalent": "ipc_420",
+    "sanction_required": false,
+    "ingredients": [
+      "Deception of a person",
+      "Fraudulent or dishonest inducement",
+      "Delivery of property or dealing with valuable security by the deceived person",
+      "Dishonest intention at inception"
+    ]
+  },
+  "bns_316_2": {
+    "act": "bns", "section": "316(2)",
+    "title": "Criminal breach of trust (BNS)",
+    "bailable": false, "cognizable": true, "compoundable": true,
+    "punishment_max": "5 years or fine or both",
+    "cross_regime_equivalent": "ipc_406",
+    "sanction_required": false,
+    "ingredients": [
+      "Entrustment of property or dominion over property",
+      "Dishonest misappropriation, conversion, use or disposal in violation of law or contract"
+    ]
+  },
+  "bns_3_5": {
+    "act": "bns", "section": "3(5)",
+    "title": "Common intention (BNS)",
+    "bailable": null, "cognizable": null, "compoundable": null,
+    "punishment_max": null,
+    "cross_regime_equivalent": "ipc_34",
+    "sanction_required": false,
+    "companion_only": true,
+    "ingredients": [
+      "Criminal act by several persons",
+      "Common intention",
+      "Participation in furtherance of common intention"
+    ]
+  }
+}

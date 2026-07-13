@@ -1,0 +1,100 @@
+"""
+Stage 4 — Legal NER.
+
+v0 = deterministic regex baseline over label-anchored form text, so the whole
+pipeline runs end-to-end before any model is trained. It also serves as the
+weak-labelling source for bootstrapping annotation in Label Studio.
+
+v1 = fine-tuned InLegalBERT/MuRIL token classifier; swap `run_ner` internals,
+keep the return contract identical.
+
+Return contract: NERResult with raw strings + provenance; normalization into
+canonical sections happens downstream in statute_kb.enrich, never here.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+
+@dataclass
+class RawAccused:
+    name: str
+    parentage: str | None = None
+    address: str | None = None
+    age: str | None = None
+    custody: str | None = None
+    section_string: str | None = None   # per-accused sections if listed
+    page: int = 1
+
+
+@dataclass
+class NERResult:
+    fir_number: str | None = None
+    police_station: str | None = None
+    district: str | None = None
+    state: str | None = None
+    io_name: str | None = None
+    date_offence: str | None = None
+    date_fir: str | None = None
+    date_filed: str | None = None
+    global_section_string: str | None = None
+    accused: list[RawAccused] = field(default_factory=list)
+    witnesses: list[str] = field(default_factory=list)
+    confidence: float = 0.75  # regex baseline is deliberately low-trust
+
+
+_LABELS = {
+    "fir_number": r"F\.?I\.?R\.?\s*No\.?\s*[:\-]?\s*([0-9]+\s*/\s*[0-9]{4})",
+    "police_station": r"Police\s+Station\s*[:\-]?\s*([^\n]+)",
+    "district": r"District\s*[:\-]?\s*([^\n]+)",
+    "state": r"State\s*[:\-]?\s*([^\n]+)",
+    "io_name": r"(?:Investigating\s+Officer|I\.?O\.?)\s*(?:Name)?\s*[:\-]\s*([^\n]+)",
+    "date_offence": r"Date\s+of\s+Offence\s*[:\-]?\s*([0-9]{1,2}[./-][0-9]{1,2}[./-][0-9]{4})",
+    "date_fir": r"Date\s+of\s+(?:FIR|Registration)\s*[:\-]?\s*([0-9]{1,2}[./-][0-9]{1,2}[./-][0-9]{4})",
+    "date_filed": r"Date\s+of\s+(?:Filing|Charge\s*Sheet)\s*[:\-]?\s*([0-9]{1,2}[./-][0-9]{1,2}[./-][0-9]{4})",
+    "global_section_string": r"(?:Sections?|Acts?\s*(?:&|and)\s*Sections?|Under\s+Sections?)\s*(?:applied|invoked)?\s*[:\-]\s*([^\n]+)",
+}
+
+_ACCUSED_BLOCK = re.compile(
+    r"Accused\s+No\.?\s*(\d+)\s*[:\-]?\s*(?:Name\s*[:\-]\s*)?([^\n,]+)"
+    r"(?:,\s*(?:s/o|d/o|w/o)\s*([^\n,]+))?",
+    re.IGNORECASE,
+)
+
+_WITNESS_LINE = re.compile(
+    r"^(?:PW|Witness)\s*[-.]?\s*\d+\s*[:\-]?\s*([^\n(,]+)", re.MULTILINE)
+
+
+def run_ner(pages: list[str]) -> NERResult:
+    text = "\n".join(pages)
+    result = NERResult()
+
+    for attr, pattern in _LABELS.items():
+        m = re.search(pattern, text, re.IGNORECASE)
+        if m:
+            print(f"The extracted text for LABELS \n {m}")
+            setattr(result, attr, m.group(1).strip().rstrip(".,;"))
+
+    seen_accused_nos: set[str] = set()
+    for m in _ACCUSED_BLOCK.finditer(text):
+        # First occurrence wins: the particulars block precedes narrative
+        # re-mentions like "Accused No. 1 Rajesh..." in the facts section.
+        if m.group(1) in seen_accused_nos:
+            continue
+        seen_accused_nos.add(m.group(1))
+        print(f"Accused Details {seen_accused_nos}")
+        result.accused.append(
+            RawAccused(
+                name=m.group(2).strip(),
+                parentage=(m.group(3) or "").strip() or None,
+            )
+        )
+
+    for m in _WITNESS_LINE.finditer(text):
+        name = m.group(1).strip()
+        if name and name not in result.witnesses:
+            result.witnesses.append(name)
+
+    return result

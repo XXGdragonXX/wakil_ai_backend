@@ -1,0 +1,28 @@
+<!-- Label Studio labeling config for charge sheet legal NER.
+     Project type: Named Entity Recognition on plain text (post-OCR).
+     Pair with model pre-annotations from app/pipeline/ner.py exported in
+     Label Studio prediction format to run the correct-not-annotate loop. -->
+<View>
+  <Header value="Charge sheet NER — mark ALL occurrences; sections include sub-clauses, e.g. 318(4)"/>
+  <Labels name="label" toName="text" showInline="true">
+    <Label value="STATUTE_SECTION" background="#7F77DD" hotkey="s"/>
+    <Label value="ACT_NAME" background="#534AB7" hotkey="a"/>
+    <Label value="READ_WITH_SECTION" background="#AFA9EC" hotkey="r"/>
+    <Label value="ACCUSED_NAME" background="#D85A30" hotkey="1"/>
+    <Label value="VICTIM_NAME" background="#D4537E" hotkey="2"/>
+    <Label value="WITNESS_NAME" background="#F0997B" hotkey="3"/>
+    <Label value="POLICE_OFFICIAL" background="#1D9E75" hotkey="4"/>
+    <Label value="DATE_OFFENCE" background="#BA7517" hotkey="d"/>
+    <Label value="DATE_EVENT" background="#EF9F27" hotkey="e"/>
+    <Label value="LOCATION" background="#378ADD" hotkey="l"/>
+    <Label value="CASE_NUMBER" background="#185FA5" hotkey="c"/>
+    <Label value="COURT_NAME" background="#0C447C" hotkey="k"/>
+    <Label value="PROPERTY_ITEM" background="#639922" hotkey="p"/>
+  </Labels>
+  <Text name="text" value="$text" granularity="word"/>
+  <Relations>
+    <Relation value="charged_against"/>   <!-- STATUTE_SECTION -> ACCUSED_NAME -->
+    <Relation value="read_with"/>         <!-- STATUTE_SECTION -> READ_WITH_SECTION -->
+    <Relation value="belongs_to_act"/>    <!-- STATUTE_SECTION -> ACT_NAME -->
+  </Relations>
+</View>
