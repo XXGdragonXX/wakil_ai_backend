@@ -78,14 +78,16 @@ _PROPERTY_ITEM_LINE = re.compile(
 
 
 def run_ner(pages: list[str]) -> NERResult:
+    print(f"[ner] stage 4 start: {len(pages)} pages, {sum(len(p) for p in pages)} chars")
     text = "\n".join(pages)
     result = NERResult()
 
     for attr, pattern in _LABELS.items():
         m = re.search(pattern, text, re.IGNORECASE)
         if m:
-            print(f"The extracted text for LABELS \n {m}")
-            setattr(result, attr, m.group(1).strip().rstrip(".,;"))
+            value = m.group(1).strip().rstrip(".,;")
+            print(f"[ner] {attr} -> {value!r}")
+            setattr(result, attr, value)
 
     seen_accused_nos: set[str] = set()
     for m in _ACCUSED_BLOCK.finditer(text):
@@ -94,10 +96,11 @@ def run_ner(pages: list[str]) -> NERResult:
         if m.group(1) in seen_accused_nos:
             continue
         seen_accused_nos.add(m.group(1))
-        print(f"Accused Details {seen_accused_nos}")
+        name = m.group(2).strip()
+        print(f"[ner] accused {m.group(1)} -> {name!r}")
         result.accused.append(
             RawAccused(
-                name=m.group(2).strip(),
+                name=name,
                 parentage=(m.group(3) or "").strip() or None,
             )
         )
@@ -112,4 +115,6 @@ def run_ner(pages: list[str]) -> NERResult:
         if item and item not in result.property_items:
             result.property_items.append(item)
 
+    print(f"[ner] stage 4 done: {len(result.accused)} accused, "
+          f"{len(result.witnesses)} witnesses, {len(result.property_items)} property items")
     return result

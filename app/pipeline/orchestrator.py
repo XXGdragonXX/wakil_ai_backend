@@ -76,22 +76,18 @@ def _page_confidence(bundle: PageBundle, page_index: int) -> float:
 
 
 def extract(file_path: str, default_act: str = "ipc") -> CaseJSON:
-    # Stages 1-3: document -> per-page text (+ layout regions in v1)
-    print("####################### Started preprocess ###################")
+    print(f"[orchestrator] stage 1: preprocess ({file_path})")
     bundle = run_preprocess(file_path)
-    print("####################### Started OCR ###################")
+    print("[orchestrator] stage 2: OCR")
     bundle = run_ocr(bundle)
-    print("####################### Started Layout ###################")
+    print("[orchestrator] stage 3: layout (stub)")
     bundle = run_layout(bundle)
 
-    print ("################### Started stage 4 NER ###############")
-    # Stage 4: NER
+    print("[orchestrator] stage 4: NER")
     ner = run_ner(bundle.pages)
     conf = ner.confidence
-    print(f"confidence score -> {conf}")
 
-    # Stage 5: normalization — parse + KB-enrich the charged sections
-    print("############################ Started stage 5 if the extraction #####################")
+    print("[orchestrator] stage 5: section normalization + KB enrichment")
 
     def _enrich_with_provenance(p):
         source, sconf = _section_provenance(bundle, p.raw_text, conf)
@@ -116,11 +112,10 @@ def extract(file_path: str, default_act: str = "ipc") -> CaseJSON:
             sections=own,
         ))
 
-    print(" the below info  is the accused extracted text ")
     for a in accused:
-        print(a)
-    
-    print(" The below info is the case extracted text ")
+        section_ids = [s.canonical_id for s in a.sections]
+        print(f"[orchestrator] accused {a.id}: {a.name.value!r} sections={section_ids}")
+
     case = CaseJSON(
         case_id=str(uuid.uuid4()),
         extraction_version=EXTRACTION_VERSION,
@@ -148,10 +143,8 @@ def extract(file_path: str, default_act: str = "ipc") -> CaseJSON:
         ],
         property_items=[_extracted(p, conf, bundle) for p in ner.property_items],
     )
-    for c in case:
-        print(c)
+    print(f"[orchestrator] case {case.case_id}: {len(case.accused)} accused, "
+          f"{len(case.witnesses)} witnesses, {len(case.property_items)} property items")
 
-    print("#################### starting stage 6 ####################")
-
-    # Stage 6: verification
+    print("[orchestrator] stage 6: verification")
     return run_checks(case)

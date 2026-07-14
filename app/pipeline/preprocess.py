@@ -74,10 +74,10 @@ def _preprocess_pdf(file_path: str) -> PageBundle:
             pages.append("\n".join(ln.text for ln in lines))
     scanned_pages = [len(p.strip()) < _SCANNED_PAGE_CHAR_THRESHOLD for p in pages]
     is_scanned = any(scanned_pages)
-    print(f"is scanned document -> {is_scanned} ({sum(scanned_pages)}/{len(pages)} pages)")
+    print(f"[preprocess] {len(pages)} pages, {sum(scanned_pages)} need OCR "
+          f"(page classifier is a stub: all tagged charge_sheet_form)")
     # v0 classifier stub: everything is treated as charge sheet form pages
     page_types = ["charge_sheet_form"] * len(pages)
-    print(f"these are the page types -> {page_types}")
     return PageBundle(
         file_path=file_path,
         file_type="pdf",
@@ -91,7 +91,7 @@ def _preprocess_pdf(file_path: str) -> PageBundle:
 
 def _preprocess_image(file_path: str) -> PageBundle:
     # A standalone image has no digital text layer -> always OCR'd.
-    print("is scanned document -> True (1/1 pages, image upload)")
+    print("[preprocess] 1 page (image upload), needs OCR")
     return PageBundle(
         file_path=file_path,
         file_type="image",

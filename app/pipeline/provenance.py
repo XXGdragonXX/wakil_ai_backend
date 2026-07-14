@@ -24,8 +24,7 @@ def locate(bundle: PageBundle, value: str | None) -> tuple[Provenance | None, fl
     for page_idx, lines in enumerate(bundle.line_boxes):
         for lb in lines:
             if value in lb.text:
-                print(f"[locate] {value!r} -> page {page_idx + 1}, bbox={lb.bbox}, "
-                      f"line_confidence={lb.confidence:.2f}")
+                print(f"[locate] {value!r} -> page {page_idx + 1} (confidence {lb.confidence:.2f})")
                 return Provenance(page=page_idx + 1, bbox=lb.bbox), lb.confidence
-    print(f"[locate] {value!r} -> no matching line found on any page")
+    print(f"[locate] {value!r} -> not found")
     return None, None

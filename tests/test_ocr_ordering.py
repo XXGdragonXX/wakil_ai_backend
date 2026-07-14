@@ -3,7 +3,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.pipeline.ocr import Detection, cluster_into_rows
+from app.pipeline.ocr_easyocr import Detection, cluster_into_rows
 
 
 def _det(x0, y0, x1, y1, text, confidence=0.9):

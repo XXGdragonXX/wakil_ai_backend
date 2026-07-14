@@ -12,3 +12,5 @@ datasets
 easyocr
 Pillow
 opencv-python-headless
+python-dotenv
+boto3

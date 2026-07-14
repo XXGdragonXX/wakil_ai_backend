@@ -112,4 +112,6 @@ def run_checks(case: CaseJSON) -> CaseJSON:
             f"unexplained delay is a standard defense ground."))
 
     case.verification_flags = flags
+    high = sum(1 for f in flags if f.severity == Severity.high)
+    print(f"[verify] stage 6 done: {len(flags)} flags ({high} high severity)")
     return case
