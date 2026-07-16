@@ -42,8 +42,41 @@ class CustodyStatus(str, Enum):
     unknown = "unknown"
 
 
+class ArtifactType(str, Enum):
+    """Logical document types a case-file bundle is segmented into."""
+    index = "index"
+    fir = "fir"
+    charge_sheet = "charge_sheet"
+    case_diary = "case_diary"
+    witness_statement = "witness_statement"
+    medical_report = "medical_report"          # MLC / post-mortem
+    fsl_report = "fsl_report"
+    seizure_panchnama = "seizure_panchnama"
+    arrest_memo = "arrest_memo"
+    site_plan = "site_plan"
+    call_detail_record = "call_detail_record"
+    court_order = "court_order"
+    annexure = "annexure"
+    photo = "photo"
+    other = "other"
+
+
+class Artifact(BaseModel):
+    """One logical section of a case-file bundle (page range within the whole
+    document). `extracted` distinguishes artifacts deep-parsed into the Case
+    JSON from those only catalogued (type + page range)."""
+    id: str                                    # "D1", "D2", ...
+    type: ArtifactType
+    title: str | None = None                   # from index, e.g. "Statement of PW-3"
+    page_start: int                            # 1-indexed, global bundle page
+    page_end: int
+    classification_confidence: float = 1.0
+    extracted: bool = False
+
+
 class Provenance(BaseModel):
-    page: int
+    artifact_id: str | None = None             # which Artifact this came from
+    page: int                                  # global bundle page (1-indexed)
     bbox: list[float] | None = Field(
         default=None, description="[x0, y0, x1, y1] in page coordinates"
     )
@@ -125,6 +158,7 @@ class CaseJSON(BaseModel):
     case_id: str
     extraction_version: str
     regime: Regime = Regime.UNKNOWN
+    documents: list[Artifact] = []            # segmented artifacts (page ranges)
     fir: FIRInfo = FIRInfo()
     dates: KeyDates = KeyDates()
     court_name: ExtractedField | None = None

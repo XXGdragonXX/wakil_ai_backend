@@ -14,3 +14,4 @@ Pillow
 opencv-python-headless
 python-dotenv
 boto3
+google-cloud-vision
