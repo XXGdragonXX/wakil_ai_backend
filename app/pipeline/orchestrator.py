@@ -1,11 +1,18 @@
 """
 Orchestrator: runs the extraction stages and assembles the CaseJSON.
 
-A case-file bundle is first segmented into logical artifacts (segment.py);
-deep extraction (OCR text -> NER -> KB) is then SCOPED to the FIR + charge
-sheet artifacts only, so witness statements and other documents in a
-500-page bundle don't pollute the accused/section extraction. Everything
-else is catalogued (type + page range) in case.documents.
+Split into two phases so the API can charge for them separately:
+  - detect_documents (detect.py) -- cheap, EasyOCR-only classification of
+    every page into an Artifact (type + page range). This IS the index of
+    which pages are FIR/charge_sheet/etc.
+  - extract_from_artifacts (this module) -- deep extraction SCOPED to the
+    FIR + charge sheet artifacts only, re-OCRing just those pages with the
+    full paid Textract->Vision->EasyOCR router before running NER. Witness
+    statements and other documents in a 500-page bundle never reach NER, so
+    they can't pollute the accused/section extraction.
+
+extract() is a one-shot convenience wrapper (detect + extract) kept for the
+CLI demo and tests; the API exposes the two phases separately.
 
 In production this becomes a Temporal/Celery workflow with per-stage
 checkpointing; the stage interfaces here are designed so that swap is
@@ -18,17 +25,16 @@ import uuid
 from datetime import datetime
 
 from ..models import (
-    Accused, ArtifactType, CaseJSON, ExtractedField, FIRInfo, KeyDates,
-    NarrativeBlock, Witness,
+    Accused, Artifact, ArtifactType, CaseJSON, ExtractedField, FIRInfo,
+    KeyDates, NarrativeBlock, Witness,
 )
 from ..section_parser import parse_sections
 from ..statute_kb import enrich
-from .layout import run_layout
+from .detect import detect_documents
 from .ner import run_ner
 from .ocr import run_ocr
-from .preprocess import PageBundle, run_preprocess
+from .preprocess import PageBundle
 from .provenance import locate
-from .segment import segment
 from .verify import run_checks
 
 EXTRACTION_VERSION = "segment-v0+ner-regex-v0+kb-v0.1"
@@ -61,16 +67,12 @@ def _page_confidence(bundle: PageBundle, page_index: int) -> float:
     return sum(lb.confidence for lb in lines) / len(lines)
 
 
-def extract(file_path: str, default_act: str = "ipc") -> CaseJSON:
-    print(f"[orchestrator] stage 1: preprocess ({file_path})")
-    bundle = run_preprocess(file_path)
-    print("[orchestrator] stage 2: OCR")
-    bundle = run_ocr(bundle)
-    print("[orchestrator] stage 3: layout (stub)")
-    bundle = run_layout(bundle)
-
-    print("[orchestrator] stage 3b: segment")
-    artifacts = segment(bundle)
+def extract_from_artifacts(bundle: PageBundle, artifacts: list[Artifact],
+                           default_act: str = "ipc") -> CaseJSON:
+    """Deep-extract the FIR + charge_sheet artifacts from an already-detected
+    bundle into a CaseJSON. `bundle` may carry cheap (EasyOCR-only) text from
+    detect_documents() for non-deep-extract pages -- only the deep-extract
+    pages get re-OCR'd here with the full paid router."""
     deep = [a for a in artifacts if a.type in DEEP_EXTRACT_TYPES]
     for a in deep:
         a.extracted = True
@@ -81,9 +83,13 @@ def extract(file_path: str, default_act: str = "ipc") -> CaseJSON:
         print("[orchestrator] no FIR/charge_sheet artifact found; extracting over all pages")
         allowed_pages = set(range(1, len(bundle.pages) + 1))
 
+    print(f"[orchestrator] deep OCR (paid router) on {len(allowed_pages)} "
+          f"of {len(bundle.pages)} pages")
+    bundle = run_ocr(bundle, only_pages=allowed_pages)
+
     scoped_pages = [bundle.pages[p - 1] for p in sorted(allowed_pages)]
 
-    print("[orchestrator] stage 4: NER (scoped to FIR/charge_sheet)")
+    print("[orchestrator] NER (scoped to FIR/charge_sheet)")
     ner = run_ner(scoped_pages)
     conf = ner.confidence
 
@@ -108,7 +114,7 @@ def extract(file_path: str, default_act: str = "ipc") -> CaseJSON:
         source, c = _resolve(p.raw_text)
         return enrich(p, confidence=c, source=source)
 
-    print("[orchestrator] stage 5: section normalization + KB enrichment")
+    print("[orchestrator] section normalization + KB enrichment")
     charged = [
         enrich_with_provenance(p)
         for p in parse_sections(ner.global_section_string or "", default_act)
@@ -164,5 +170,13 @@ def extract(file_path: str, default_act: str = "ipc") -> CaseJSON:
           f"({len(deep)} deep-extracted), {len(case.accused)} accused, "
           f"{len(case.witnesses)} witnesses, {len(case.property_items)} property items")
 
-    print("[orchestrator] stage 6: verification")
+    print("[orchestrator] verification")
     return run_checks(case)
+
+
+def extract(file_path: str, default_act: str = "ipc") -> CaseJSON:
+    """One-shot convenience: detect + extract in a single call. Used by the
+    CLI demo and tests; the API exposes the two phases separately so the
+    cheap detect pass can run standalone on huge bundles."""
+    bundle, artifacts = detect_documents(file_path)
+    return extract_from_artifacts(bundle, artifacts, default_act)

@@ -16,6 +16,14 @@ Known limitation: every scanned page hits Textract first even when it's
 likely Hindi, so Hindi pages pay for a wasted Textract call before falling
 through to Vision. No language hint exists at the API level yet to skip
 that -- worth revisiting if Hindi-heavy volume becomes significant.
+
+run_ocr also supports two scoping controls used by the detect/extract API
+split (see detect.py / orchestrator.py):
+  - cheap_only=True forces EasyOCR for every page, skipping the paid tiers
+    entirely -- used for cheap page classification on a whole bundle.
+  - only_pages restricts OCR to a specific set of (1-indexed) pages -- used
+    to re-OCR just the FIR/charge_sheet pages with the full paid router
+    after cheap classification has identified them.
 """
 from __future__ import annotations
 
@@ -42,7 +50,11 @@ def _try_engine(name: str, fn, image: Image.Image):
         return None
 
 
-def _ocr_image(image: Image.Image) -> list[LineBox]:
+def _ocr_image(image: Image.Image, cheap_only: bool = False) -> list[LineBox]:
+    if cheap_only:
+        print("[ocr router] cheap_only requested -- using EasyOCR directly")
+        return run_easyocr(image)
+
     # Tier 1: Textract (English).
     res = _try_engine("Textract", run_textract, image)
     if res and res[1] >= _FALLBACK_CONFIDENCE_THRESHOLD:
@@ -66,12 +78,19 @@ def _ocr_image(image: Image.Image) -> list[LineBox]:
     return run_easyocr(image)
 
 
-def run_ocr(bundle: PageBundle) -> PageBundle:
+def run_ocr(bundle: PageBundle, only_pages: set[int] | None = None,
+            cheap_only: bool = False) -> PageBundle:
+    """only_pages (1-indexed) restricts OCR to specific pages -- used to
+    re-OCR just the FIR/charge_sheet pages with the full paid router after
+    a cheap classification pass. cheap_only forces EasyOCR everywhere,
+    skipping the paid tiers -- used for that cheap classification pass."""
     if not bundle.is_scanned:
         return bundle
 
     if bundle.file_type == "image":
-        lines = _ocr_image(Image.open(bundle.file_path))
+        if only_pages is not None and 1 not in only_pages:
+            return bundle
+        lines = _ocr_image(Image.open(bundle.file_path), cheap_only=cheap_only)
         bundle.line_boxes[0] = lines
         bundle.pages[0] = "\n".join(lb.text for lb in lines)
         print(f"OCR'd image {bundle.file_path}: {len(bundle.pages[0])} chars")
@@ -81,8 +100,10 @@ def run_ocr(bundle: PageBundle) -> PageBundle:
         for i, needs_ocr in enumerate(bundle.scanned_pages):
             if not needs_ocr:
                 continue
+            if only_pages is not None and (i + 1) not in only_pages:
+                continue
             image = pdf.pages[i].to_image(resolution=_OCR_RESOLUTION).original
-            lines = _ocr_image(image)
+            lines = _ocr_image(image, cheap_only=cheap_only)
             bundle.line_boxes[i] = lines
             bundle.pages[i] = "\n".join(lb.text for lb in lines)
             print(f"OCR'd page {i + 1}: {len(bundle.pages[i])} chars")
