@@ -2,20 +2,20 @@
 Stage 2 — OCR. Digital PDF pages keep the text pdfplumber already extracted
 (see preprocess.py, which also captures per-line provenance for those
 pages). Pages/images flagged scanned in preprocess (bundle.scanned_pages)
-are rasterized (PDFs) or opened directly (image uploads) and routed to one
-of two engines:
+are rasterized (PDFs) or opened directly (image uploads) and routed through
+three tiers, each falling back to the next on low confidence or error:
 
-  - Amazon Textract (primary) -- English only. Confirmed empirically that
-    Textract cannot read Hindi/Devanagari at all (garbled output, ~41%
-    confidence vs 96-99%+ on English).
-  - EasyOCR (fallback) -- used when Textract's confidence comes back low,
-    which is what catches Hindi/Devanagari pages (OCR_LANGS=en,hi) as well
-    as any Textract failure (network/throttling/credentials).
+  1. Amazon Textract -- English (best for English forms/tables). Confirmed
+     empirically it cannot read Hindi/Devanagari at all (~41% garbled).
+  2. Google Cloud Vision -- Hindi/Devanagari (reads it near-perfectly, ~96%).
+     Reached when Textract's confidence is low, i.e. the page is Hindi.
+  3. EasyOCR -- offline last resort if both cloud engines are unreachable
+     (OCR_LANGS=en,hi). No network/credentials needed.
 
 Known limitation: every scanned page hits Textract first even when it's
 likely Hindi, so Hindi pages pay for a wasted Textract call before falling
-back. No language hint exists at the API level yet to skip that -- worth
-revisiting if Hindi-heavy volume becomes significant.
+through to Vision. No language hint exists at the API level yet to skip
+that -- worth revisiting if Hindi-heavy volume becomes significant.
 """
 from __future__ import annotations
 
@@ -24,6 +24,7 @@ from PIL import Image
 
 from .ocr_easyocr import run_easyocr
 from .ocr_textract import run_textract
+from .ocr_vision import run_vision
 from .preprocess import LineBox, PageBundle
 
 _OCR_RESOLUTION = 300
@@ -32,20 +33,37 @@ _OCR_RESOLUTION = 300
 _FALLBACK_CONFIDENCE_THRESHOLD = 0.6
 
 
-def _ocr_image(image: Image.Image) -> list[LineBox]:
+def _try_engine(name: str, fn, image: Image.Image):
+    """Run an OCR engine, returning (lines, confidence) or None on error."""
     try:
-        lines, confidence = run_textract(image)
+        return fn(image)
     except Exception as e:
-        print(f"[ocr router] Textract call failed ({e}); falling back to EasyOCR")
-        return run_easyocr(image)
+        print(f"[ocr router] {name} failed ({e})")
+        return None
 
-    if confidence < _FALLBACK_CONFIDENCE_THRESHOLD:
-        print(f"[ocr router] Textract confidence {confidence:.2f} below threshold "
+
+def _ocr_image(image: Image.Image) -> list[LineBox]:
+    # Tier 1: Textract (English).
+    res = _try_engine("Textract", run_textract, image)
+    if res and res[1] >= _FALLBACK_CONFIDENCE_THRESHOLD:
+        print(f"[ocr router] using Textract (confidence {res[1]:.2f})")
+        return res[0]
+    if res:
+        print(f"[ocr router] Textract confidence {res[1]:.2f} < "
+              f"{_FALLBACK_CONFIDENCE_THRESHOLD} (likely Hindi) -- trying Vision")
+
+    # Tier 2: Google Vision (Hindi/Devanagari).
+    res = _try_engine("Vision", run_vision, image)
+    if res and res[1] >= _FALLBACK_CONFIDENCE_THRESHOLD:
+        print(f"[ocr router] using Vision (confidence {res[1]:.2f})")
+        return res[0]
+    if res:
+        print(f"[ocr router] Vision confidence {res[1]:.2f} < "
               f"{_FALLBACK_CONFIDENCE_THRESHOLD} -- falling back to EasyOCR")
-        return run_easyocr(image)
 
-    print(f"[ocr router] using Textract result (confidence {confidence:.2f})")
-    return lines
+    # Tier 3: EasyOCR (offline last resort).
+    print("[ocr router] using EasyOCR (offline fallback)")
+    return run_easyocr(image)
 
 
 def run_ocr(bundle: PageBundle) -> PageBundle:

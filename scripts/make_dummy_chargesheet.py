@@ -224,7 +224,9 @@ def _kv_table(rows):
     return t
 
 
-def build_pdf(case: dict, template: dict, out_path: str) -> None:
+def _charge_sheet_story(case: dict, template: dict) -> list:
+    """Flowables for the charge sheet artifact (2 pages: particulars, then
+    facts/witnesses/property). Reused standalone and inside a bundle."""
     fmt = "%d.%m.%Y"
     form_ref = case["act_label"] == "Bharatiya Nyaya Sanhita" and \
         template["form_ref_bns"] or template["form_ref"]
@@ -239,7 +241,7 @@ def build_pdf(case: dict, template: dict, out_path: str) -> None:
 
     accused_names = ", ".join(f"Accused No. {a['no']} {a['name']}" for a in case["accused"])
 
-    story = [
+    return [
         Paragraph(template["court"], H),
         Paragraph("FINAL REPORT / CHARGE SHEET", H),
         Paragraph(form_ref, SUB),
@@ -300,10 +302,166 @@ def build_pdf(case: dict, template: dict, out_path: str) -> None:
         ]),
     ]
 
+
+def build_pdf(case: dict, template: dict, out_path: str) -> None:
     doc = SimpleDocTemplate(out_path, pagesize=A4, topMargin=20 * mm,
                             bottomMargin=18 * mm, leftMargin=18 * mm,
                             rightMargin=18 * mm)
-    doc.build(story, onFirstPage=_specimen_banner, onLaterPages=_specimen_banner)
+    doc.build(_charge_sheet_story(case, template),
+              onFirstPage=_specimen_banner, onLaterPages=_specimen_banner)
+
+
+# ---------------------------------------------------------------------------
+# Additional artifact types for a full case-file bundle. Each returns a short
+# single-page flowable list (except the charge sheet, which is 2 pages) with a
+# distinctive header the segmenter's classifier keys on. All fictitious.
+# ---------------------------------------------------------------------------
+def _fir_story(case: dict, template: dict) -> list:
+    fmt = "%d.%m.%Y"
+    return [
+        Paragraph(template["court"], H),
+        Paragraph("FIRST INFORMATION REPORT", H),
+        Paragraph("(Under Section 154 Cr.P.C. / Section 173 BNSS)", SUB),
+        Spacer(1, 8),
+        _kv_table([
+            ["Police Station:", case["police_station"]],
+            ["District:", case["district"]],
+            ["F.I.R. No.:", case["fir_number"]],
+            ["Date of FIR:", case["date_fir"].strftime(fmt)],
+            ["Date of Offence:", case["date_offence"].strftime(fmt)],
+            ["Sections:", case["sections"]],
+            ["Informant:", case["complainant"]],
+        ]),
+        Spacer(1, 10),
+        Paragraph("Brief of the information received:", LBL),
+        Spacer(1, 4),
+        Paragraph(
+            f"On {case['date_offence'].strftime(fmt)} the informant "
+            f"{case['complainant']} reported the commission of an offence "
+            f"punishable under Sections {case['sections']}, whereupon this FIR "
+            f"came to be registered and investigation taken up.", J),
+    ]
+
+
+def _witness_statement_story(case: dict, pw_no: int, name: str) -> list:
+    return [
+        Paragraph(f"STATEMENT OF SHRI {name.upper()}", H),
+        Paragraph(f"(Recorded under Section 161 Cr.P.C. — Prosecution Witness PW-{pw_no})", SUB),
+        Spacer(1, 10),
+        Paragraph(
+            f"I, {name}, aged about {30 + pw_no} years, do hereby state that I am "
+            f"acquainted with the facts of the case arising out of F.I.R. No. "
+            f"{case['fir_number']}. On being examined I state the facts within my "
+            f"knowledge regarding the said incident. Read over and admitted correct.", J),
+    ]
+
+
+def _medical_report_story(case: dict) -> list:
+    return [
+        Paragraph("POST-MORTEM EXAMINATION REPORT", H),
+        Paragraph("(Medico-Legal Case — MLC)", SUB),
+        Spacer(1, 10),
+        Paragraph(
+            f"Autopsy conducted in connection with F.I.R. No. {case['fir_number']}. "
+            f"External and internal examination performed. Findings and opinion as "
+            f"to cause of death recorded herein for the purposes of investigation.", J),
+    ]
+
+
+def _fsl_report_story(case: dict) -> list:
+    return [
+        Paragraph("FORENSIC SCIENCE LABORATORY REPORT", H),
+        Paragraph("(Chemical Analysis / FSL)", SUB),
+        Spacer(1, 10),
+        Paragraph(
+            f"Exhibits forwarded in F.I.R. No. {case['fir_number']} were examined "
+            f"in the laboratory. Results of chemical analysis and expert opinion "
+            f"are set out in this report.", J),
+    ]
+
+
+def _panchnama_story(case: dict) -> list:
+    return [
+        Paragraph("SEIZURE PANCHNAMA", H),
+        Paragraph("(Panchnama of seizure of property)", SUB),
+        Spacer(1, 10),
+        Paragraph(
+            f"This panchnama drawn in the presence of panch witnesses records the "
+            f"seizure of property in connection with F.I.R. No. {case['fir_number']}.", J),
+        Spacer(1, 6),
+        *[Paragraph(f"Item {i + 1}: {item}", N)
+          for i, item in enumerate(case["property_items"])],
+    ]
+
+
+def _arrest_memo_story(case: dict) -> list:
+    a = case["accused"][0]
+    return [
+        Paragraph("ARREST MEMO", H),
+        Paragraph("(Memo of arrest)", SUB),
+        Spacer(1, 10),
+        Paragraph(
+            f"Memo recording the arrest of {a['name']} in connection with F.I.R. "
+            f"No. {case['fir_number']}, prepared in the presence of a witness at "
+            f"the time of arrest.", J),
+    ]
+
+
+def _site_plan_story(case: dict) -> list:
+    return [
+        Paragraph("SITE PLAN / SPOT PANCHNAMA", H),
+        Paragraph("(Scene of offence)", SUB),
+        Spacer(1, 10),
+        Paragraph(
+            f"Rough site plan of the scene of offence in F.I.R. No. "
+            f"{case['fir_number']}, prepared to scale, showing the relevant "
+            f"locations referred to in the investigation.", J),
+    ]
+
+
+def build_bundle(case: dict, template: dict, out_path: str, rng: random.Random) -> None:
+    """Assemble a multi-artifact case-file bundle: an Index page followed by
+    the artifacts in RANDOM order (ordering varies between real files), with
+    an index that reflects the actual page ranges."""
+    wname1 = f"{_rand_name(rng)[0]} {_rand_name(rng)[1]}"
+    wname2 = f"{_rand_name(rng)[0]} {_rand_name(rng)[1]}"
+
+    # (index description, page_count, flowables)
+    parts = [
+        ("First Information Report", 1, _fir_story(case, template)),
+        ("Charge Sheet (Final Report)", 2, _charge_sheet_story(case, template)),
+        ("Statement of PW-1 (u/s 161)", 1, _witness_statement_story(case, 1, wname1)),
+        ("Statement of PW-2 (u/s 161)", 1, _witness_statement_story(case, 2, wname2)),
+        ("Post-Mortem / Medico-Legal Report", 1, _medical_report_story(case)),
+        ("Forensic Science Laboratory Report", 1, _fsl_report_story(case)),
+        ("Seizure Panchnama", 1, _panchnama_story(case)),
+        ("Arrest Memo", 1, _arrest_memo_story(case)),
+        ("Site Plan", 1, _site_plan_story(case)),
+    ]
+    rng.shuffle(parts)
+
+    # Page ranges: index is page 1, artifacts follow with known page counts.
+    cursor = 2
+    ranges = []
+    for desc, page_count, _ in parts:
+        ranges.append((desc, cursor, cursor + page_count - 1))
+        cursor += page_count
+
+    index_story = [Paragraph("INDEX OF DOCUMENTS", H), Spacer(1, 10)]
+    for desc, start, end in ranges:
+        rng_txt = f"{start} - {end}" if end > start else f"{start}"
+        dots = "." * max(4, 60 - len(desc))
+        index_story.append(Paragraph(f"{desc} {dots} {rng_txt}", N))
+
+    full = list(index_story)
+    for _, _, story in parts:
+        full.append(PageBreak())
+        full.extend(story)
+
+    doc = SimpleDocTemplate(out_path, pagesize=A4, topMargin=20 * mm,
+                            bottomMargin=18 * mm, leftMargin=18 * mm,
+                            rightMargin=18 * mm)
+    doc.build(full, onFirstPage=_specimen_banner, onLaterPages=_specimen_banner)
 
 
 def degrade_image(image: Image.Image, seed: int) -> Image.Image:
@@ -353,11 +511,24 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=0, help="random seed")
     parser.add_argument("--degrade", action="store_true",
                         help="also render degraded scanned-look JPEG pages per document")
+    parser.add_argument("--bundle", action="store_true",
+                        help="generate a multi-artifact case-file bundle (index + FIR + "
+                             "charge sheet + statements + reports) instead of a lone charge sheet")
     args = parser.parse_args()
 
     rng = random.Random(args.seed)
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+
+    if args.bundle:
+        for i in range(args.count):
+            template = rng.choice(TEMPLATES)
+            case = random_case(rng, template)
+            name = "dummy_case_bundle.pdf" if args.count == 1 else f"case_bundle_{i + 1:04d}.pdf"
+            path = out_dir / name
+            build_bundle(case, template, str(path), rng)
+            print(f"wrote {path}")
+        return
 
     if args.count == 1 and args.out_dir == "." and not args.degrade:
         # Preserve the original single-file default behavior (README quickstart).
