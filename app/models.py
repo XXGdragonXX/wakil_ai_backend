@@ -182,3 +182,13 @@ class CaseJSON(BaseModel):
         if self.fir.number and self.fir.number.needs_review:
             out.append("fir.number")
         return out
+
+
+class AnalysisResult(BaseModel):
+    """Stub contract for the analysis stage (Step 4 in the design doc:
+    ingredient-satisfaction analysis of the accused's statement against each
+    charged section). Establishes the /analyze API shape now; no real logic
+    yet -- ingredient_scores is a placeholder for that future stage."""
+    case_id: str
+    status: str = "not_implemented"
+    ingredient_scores: list = []
