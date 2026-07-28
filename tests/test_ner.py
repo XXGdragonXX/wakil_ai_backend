@@ -21,7 +21,8 @@ Investigating Officer: PI Vikram S. Deshmukh, Buckle No. 4521
 Complainant: Sunil Madhav Joshi, aged 51, r/o Pune
 
 1. PARTICULARS OF THE ACCUSED
-Accused No. 1: Rajesh Anil Sathe, s/o Anil Sathe, aged 42 years
+Accused No. 1: Rajesh Anil Sathe, s/o Anil Sathe, aged 42 years, occupation:
+business, r/o Pune. Custody status: On Bail.
 
 3. LIST OF WITNESSES
 PW-1: Sunil Madhav Joshi (Complainant)
@@ -60,3 +61,7 @@ class TestNERCoverage:
         assert r.accused[0].name == "Rajesh Anil Sathe"
         assert "Sunil Madhav Joshi" in r.witnesses
         assert "Ashok Ramchandra Kale" in r.witnesses
+
+    def test_custody_status(self):
+        r = run_ner([SAMPLE_TEXT])
+        assert r.accused[0].custody == "On Bail"

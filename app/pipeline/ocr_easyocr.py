@@ -1,8 +1,10 @@
 """
 EasyOCR backend -- pure PyTorch, no external OS binary, supports Devanagari
-(OCR_LANGS=en,hi). Used as the fallback engine when Textract's confidence is
-too low (Textract does not support Hindi at all -- confirmed empirically,
-see app/pipeline/ocr.py's routing logic).
+(OCR_LANGS=en,hi). Used as tier-3 fallback in the deep-extraction paid
+router (app/pipeline/ocr.py) when both Textract and Vision are unreachable.
+No longer used for the cheap classification pass -- see ocr_gpt.py, which
+replaced it there for speed (network-bound GPT calls instead of local
+CPU-bound inference).
 
 EasyOCR detects text in roughly top-to-bottom raster order, which does NOT
 respect a multi-column key-value table's logical row structure (confirmed:
@@ -39,12 +41,25 @@ def _get_reader() -> easyocr.Reader:
     return _reader
 
 
-def _deskew(image: Image.Image) -> Image.Image:
-    """Detect and correct page skew via minAreaRect over thresholded text pixels."""
+# Below this many thresholded text pixels, a page is too sparse to be worth
+# deskewing OR running full OCR recognition on (see run_easyocr) -- it's
+# blank, a photo, or a separator page. Shared threshold so both call sites
+# agree on what counts as "sparse".
+_SPARSE_PAGE_PIXEL_THRESHOLD = 20
+
+
+def _text_pixel_coords(image: Image.Image) -> np.ndarray:
+    """Thresholded (Otsu) text-pixel coordinates -- the shared input for both
+    the deskew angle estimate and the blank-page short-circuit in
+    run_easyocr, computed once instead of twice."""
     gray = np.array(image.convert("L"))
     _, binary = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
-    coords = np.column_stack(np.where(binary > 0))
-    if coords.shape[0] < 20:
+    return np.column_stack(np.where(binary > 0))
+
+
+def _deskew(image: Image.Image, coords: np.ndarray) -> Image.Image:
+    """Detect and correct page skew via minAreaRect over thresholded text pixels."""
+    if coords.shape[0] < _SPARSE_PAGE_PIXEL_THRESHOLD:
         print(f"[deskew] skipped: only {coords.shape[0]} text pixels found (image too sparse)")
         return image
     angle = cv2.minAreaRect(coords)[-1]
@@ -93,7 +108,16 @@ def _merge_row(row: list[Detection]) -> LineBox:
 
 
 def run_easyocr(image: Image.Image) -> list[LineBox]:
-    image = _deskew(image)
+    coords = _text_pixel_coords(image)
+    if coords.shape[0] < _SPARSE_PAGE_PIXEL_THRESHOLD:
+        # Blank/photo/separator page -- skip the expensive detection+
+        # recognition pass entirely rather than running it just to discover
+        # there's nothing to read. classify_page() already treats near-empty
+        # text as ArtifactType.photo, so an empty result here is correct.
+        print(f"[easyocr] skipped: only {coords.shape[0]} text pixels found "
+              f"(page too sparse -- treating as blank)")
+        return []
+    image = _deskew(image, coords)
     raw = _get_reader().readtext(np.array(image), detail=1, paragraph=False)
     detections = [
         Detection(
