@@ -95,7 +95,13 @@ class TestSegment:
 
 
 class TestBundleEndToEnd:
-    def _extract_bundle(self, tmp_path, seed):
+    def _extract_bundle(self, tmp_path, seed, monkeypatch):
+        # extract_from_artifacts always runs an LLM-based named-entity pass
+        # (app/pipeline/entities.py) -- stub it out so these tests don't hit
+        # the network; they only care about accused/document fields.
+        import app.pipeline.orchestrator as orchestrator_module
+        monkeypatch.setattr(orchestrator_module, "extract_named_entities", lambda case: [])
+
         rng = random.Random(seed)
         template = gen.TEMPLATES[0]
         case = gen.random_case(rng, template)
@@ -103,16 +109,16 @@ class TestBundleEndToEnd:
         gen.build_bundle(case, template, str(pdf), rng)
         return case, extract(str(pdf))
 
-    def test_documents_populated_and_only_relevant_deep_extracted(self, tmp_path):
-        _, result = self._extract_bundle(tmp_path, seed=5)
+    def test_documents_populated_and_only_relevant_deep_extracted(self, tmp_path, monkeypatch):
+        _, result = self._extract_bundle(tmp_path, seed=5, monkeypatch=monkeypatch)
         assert len(result.documents) >= 8
         deep = {d.type for d in result.documents if d.extracted}
         assert deep == {ArtifactType.charge_sheet, ArtifactType.fir}
         assert any(d.type == ArtifactType.witness_statement and not d.extracted
                    for d in result.documents)
 
-    def test_no_witness_statement_pollution_in_accused(self, tmp_path):
-        case, result = self._extract_bundle(tmp_path, seed=5)
+    def test_no_witness_statement_pollution_in_accused(self, tmp_path, monkeypatch):
+        case, result = self._extract_bundle(tmp_path, seed=5, monkeypatch=monkeypatch)
         # Accused count matches the charge sheet's -- no phantom accused pulled
         # from other artifacts.
         assert len(result.accused) == len(case["accused"])

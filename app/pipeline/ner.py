@@ -70,6 +70,13 @@ _ACCUSED_BLOCK = re.compile(
     re.IGNORECASE,
 )
 
+# "Custody status: On Bail." / "Custody Status - Judicial Custody" etc.
+# Matched per-accused within the text segment between one accused's block and
+# the next (see run_ner), not globally -- a multi-accused document has one
+# status per accused, not one for the whole document.
+_CUSTODY_STATUS_LINE = re.compile(
+    r"Custody\s+status\s*[:\-]?\s*([^\n.]+)", re.IGNORECASE)
+
 _WITNESS_LINE = re.compile(
     r"^(?:PW|Witness)\s*[-.]?\s*\d+\s*[:\-]?\s*([^\n(,]+)", re.MULTILINE)
 
@@ -90,18 +97,29 @@ def run_ner(pages: list[str]) -> NERResult:
             setattr(result, attr, value)
 
     seen_accused_nos: set[str] = set()
-    for m in _ACCUSED_BLOCK.finditer(text):
+    accused_matches = list(_ACCUSED_BLOCK.finditer(text))
+    for idx, m in enumerate(accused_matches):
         # First occurrence wins: the particulars block precedes narrative
         # re-mentions like "Accused No. 1 Rajesh..." in the facts section.
         if m.group(1) in seen_accused_nos:
             continue
         seen_accused_nos.add(m.group(1))
         name = m.group(2).strip()
-        print(f"[ner] accused {m.group(1)} -> {name!r}")
+
+        # Custody status sits later in the same accused's particulars
+        # sentence ("...occupation: business, r/o ..., Custody status: On
+        # Bail."), not captured by _ACCUSED_BLOCK itself -- search the text
+        # between this accused's block and the next one (or end of text).
+        seg_end = accused_matches[idx + 1].start() if idx + 1 < len(accused_matches) else len(text)
+        custody_m = _CUSTODY_STATUS_LINE.search(text[m.end():seg_end])
+        custody = custody_m.group(1).strip().rstrip(".,;") if custody_m else None
+
+        print(f"[ner] accused {m.group(1)} -> {name!r} (custody={custody!r})")
         result.accused.append(
             RawAccused(
                 name=name,
                 parentage=(m.group(3) or "").strip() or None,
+                custody=custody,
             )
         )
 

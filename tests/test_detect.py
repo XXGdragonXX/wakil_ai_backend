@@ -46,18 +46,18 @@ class TestDetectDocuments:
         _, artifacts = detect_documents(str(pdf))
         assert all(not a.extracted for a in artifacts)
 
-    def test_cheap_only_ocr_never_calls_paid_engines(self, monkeypatch):
-        # Mock the three engines directly -- this test verifies a ROUTING
-        # decision (cheap_only=True must never reach Textract/Vision), not
-        # OCR quality. Running real EasyOCR inference here (as an earlier
-        # version of this test did) cost 220s of model load + inference just
-        # to prove a boolean branch; mocking verifies the same behavior in
-        # milliseconds.
-        calls = {"easyocr": 0, "textract": 0, "vision": 0}
+    def test_cheap_only_ocr_never_calls_paid_deep_extract_engines(self, monkeypatch):
+        # Mock the engines directly -- this test verifies a ROUTING decision
+        # (cheap_only=True must use GPT header-classification and never reach
+        # Textract/Vision/EasyOCR, all of which belong to the deep-extraction
+        # tier), not OCR quality. Mocking verifies the routing in
+        # milliseconds instead of paying for a real GPT call or EasyOCR
+        # model load per test run.
+        calls = {"gpt": 0, "easyocr": 0, "textract": 0, "vision": 0}
 
-        def fake_easyocr(image):
-            calls["easyocr"] += 1
-            return [LineBox(text="fake text", bbox=[0, 0, 10, 10], confidence=0.9)]
+        def fake_gpt(image):
+            calls["gpt"] += 1
+            return [LineBox(text="fake text", bbox=[0, 0, 10, 10], confidence=1.0)]
 
         def fail_if_called(name):
             def _fail(image):
@@ -65,11 +65,12 @@ class TestDetectDocuments:
                 raise AssertionError(f"{name} must not be called when cheap_only=True")
             return _fail
 
-        monkeypatch.setattr(ocr_module, "run_easyocr", fake_easyocr)
+        monkeypatch.setattr(ocr_module, "run_gpt_header_ocr", fake_gpt)
+        monkeypatch.setattr(ocr_module, "run_easyocr", fail_if_called("easyocr"))
         monkeypatch.setattr(ocr_module, "run_textract", fail_if_called("textract"))
         monkeypatch.setattr(ocr_module, "run_vision", fail_if_called("vision"))
 
         lines = ocr_module._ocr_image(Image.new("RGB", (10, 10)), cheap_only=True)
 
-        assert calls == {"easyocr": 1, "textract": 0, "vision": 0}
+        assert calls == {"gpt": 1, "easyocr": 0, "textract": 0, "vision": 0}
         assert lines[0].text == "fake text"

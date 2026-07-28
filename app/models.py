@@ -139,6 +139,20 @@ class VerificationFlag(BaseModel):
     detail: str
 
 
+class NamedEntityMention(BaseModel):
+    """A person name found anywhere in the document, tagged with whatever
+    role/label text appeared near it -- free text (e.g. "Petitioner",
+    "Advocate for Respondent No. 2", "Investigating Officer"), not a fixed
+    enum, since real documents use role wording the rigid Accused/Witness/IO
+    schema doesn't cover (petitioners, advocates, respondents, judges, ...).
+    See app/pipeline/entities.py."""
+    name: str
+    role_label: str
+    page: int | None = None
+    excerpt: str | None = None            # surrounding text, as evidence
+    confidence: float = 0.75
+
+
 class FIRInfo(BaseModel):
     number: ExtractedField | None = None
     chargesheet_number: ExtractedField | None = None
@@ -169,6 +183,7 @@ class CaseJSON(BaseModel):
     narrative_blocks: list[NarrativeBlock] = []
     property_items: list[ExtractedField] = []
     verification_flags: list[VerificationFlag] = []
+    named_entities: list[NamedEntityMention] = []
 
     def fields_needing_review(self) -> list[str]:
         """Paths of low-confidence fields the review UI must surface."""
@@ -184,11 +199,74 @@ class CaseJSON(BaseModel):
         return out
 
 
+class IngredientScore(BaseModel):
+    """One legal ingredient (element the prosecution must prove) scored
+    against the case narrative. 'satisfied' is deliberately three-valued --
+    an LLM forced into supported/unsupported on a genuinely unclear fact
+    pattern is worse than one allowed to say so."""
+    ingredient: str
+    satisfied: str                        # "supported" | "unsupported" | "ambiguous"
+    confidence: float
+    rationale: str
+    evidence_page: int | None = None
+    evidence_excerpt: str | None = None
+
+
+class SectionAnalysis(BaseModel):
+    """Ingredient-satisfaction result for one charged section. accused_id is
+    None for a case-level section -- one the LLM identified directly from
+    the narrative rather than one resolved to a specific accused during
+    /extract (the fallback path for documents where structural extraction
+    found no accused/sections at all)."""
+    accused_id: str | None = None
+    canonical_id: str
+    section_title: str | None = None
+    overall: str = "unsupported"          # "supported" | "partially_supported" | "unsupported"
+    ingredients: list[IngredientScore] = []
+    source: str = "kb"                    # "kb" (curated statute_kb.json) | "csv" (IPC/BNS catalog)
+
+
 class AnalysisResult(BaseModel):
-    """Stub contract for the analysis stage (Step 4 in the design doc:
-    ingredient-satisfaction analysis of the accused's statement against each
-    charged section). Establishes the /analyze API shape now; no real logic
-    yet -- ingredient_scores is a placeholder for that future stage."""
+    """Ingredient-satisfaction analysis of the case narrative against every
+    applicable charged section's legal elements (app/pipeline/analysis.py).
+    Sections are drawn from two sources: those already resolved per-accused
+    during /extract, plus any the LLM identifies directly from the
+    narrative -- the latter is what makes this work even when structural
+    extraction (regex NER) found nothing usable, e.g. a garbled scan or a
+    document that doesn't match the expected charge-sheet layout."""
     case_id: str
     status: str = "not_implemented"
-    ingredient_scores: list = []
+    case_summary: str | None = None
+    regime_note: str | None = None
+    ingredient_scores: list[SectionAnalysis] = []
+    needs_review: list[str] = []
+
+
+class CaseProcessingResult(BaseModel):
+    """Combined output of the full detect -> extract -> analyze pipeline run
+    in one call (see /process-case). A UI surfacing only the final
+    ingredient scores, with no visibility into what was actually detected,
+    how much of the bundle got deep-extracted, or what still needs human
+    review, looks like it's hiding its work rather than being transparent
+    about it -- pages_total/pages_deep_extracted/processing_seconds and the
+    full case (with its verification_flags and documents) are what let a UI
+    show that context instead of just a bare answer."""
+    document_id: str
+    case: CaseJSON
+    analysis: AnalysisResult
+    pages_total: int
+    pages_deep_extracted: int
+    processing_seconds: dict[str, float]
+
+
+class BailApplicationResult(BaseModel):
+    """Stub contract for the bail-drafting stage: extract bail-relevant facts
+    (custody status, bailable/cognizable, key dates -- already available on
+    CaseJSON) and draft a bail application for the court. Establishes the
+    /generate-bail-application API shape now; no real drafting logic yet --
+    grounds and draft_text are placeholders for that future stage."""
+    case_id: str
+    status: str = "not_implemented"
+    accused_id: str | None = None
+    grounds: list[str] = []
+    draft_text: str | None = None
